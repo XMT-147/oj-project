@@ -1,3 +1,4 @@
+
 package com.oj.system;
 
 import org.mybatis.spring.annotation.MapperScan;
@@ -16,4 +17,3 @@ public class OjSystemApplication {
         SpringApplication.run(OjSystemApplication.class, args);
     }
 }
-
