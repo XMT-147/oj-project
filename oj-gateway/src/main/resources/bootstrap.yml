@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: oj-gateway
+  profiles:
+    active: local
+  cloud:
+    nacos:
+      discovery:
+        namespace: e5ed7b28-8178-4713-882c-44e42f7dfaa3
+        server-addr: http://localhost:8848
+      config:
+        namespace: e5ed7b28-8178-4713-882c-44e42f7dfaa3
+        server-addr: http://localhost:8848
+        file-extension: yaml
+
+
