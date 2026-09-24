@@ -17,6 +17,7 @@ http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modules>
         <module>oj-module</module>
         <module>oj-common</module>
+        <module>oj-gateway</module>
     </modules>
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
@@ -29,6 +30,8 @@ http://maven.apache.org/xsd/maven-4.0.0.xsd">
         <springdoc-openapi>2.2.0</springdoc-openapi>
         <oj-common-swagger.version>1.0-SNAPSHOT</oj-common-swagger.version>
         <oj-common-security.version>1.0-SNAPSHOT</oj-common-security.version>
+        <fastjson.version>2.0.43</fastjson.version>
+        <oj-common-redis.version>1.0-SNAPSHOT</oj-common-redis.version>
     </properties>
     <dependencies>
         <!-- bootstrap 启动器 -->
@@ -36,10 +39,7 @@ http://maven.apache.org/xsd/maven-4.0.0.xsd">
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-bootstrap</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
+
         <!--Lombok-->
         <dependency>
             <groupId>org.projectlombok</groupId>
