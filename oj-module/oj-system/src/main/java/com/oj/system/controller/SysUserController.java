@@ -1,9 +1,10 @@
 package com.oj.system.controller;
 
+import com.oj.common.core.controller.BaseController;
 import com.oj.common.core.domain.R;
-import com.oj.system.domain.LoginDTO;
-import com.oj.system.domain.SysUserSaveDTO;
-import com.oj.system.domain.SysUserVO;
+import com.oj.system.domain.dto.LoginDTO;
+import com.oj.system.domain.dto.SysUserSaveDTO;
+import com.oj.system.domain.vo.SysUserVO;
 import com.oj.system.service.ISysUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/sysUser")
 @Tag(name="管理员接口")
 
-public class SysUserController {
+public class SysUserController extends BaseController {
 
     @Autowired
     private ISysUserService sysUserService;
@@ -35,7 +37,7 @@ public class SysUserController {
     @ApiResponse(responseCode="2000",description="服务繁忙请稍后重试")
     @ApiResponse(responseCode="3102",description="用户不存在")
     @ApiResponse(responseCode="3103",description="用户名或密码错误")
-    public R<Void> login(@RequestBody LoginDTO loginDTO) {  //把账号userAccount、密码password两个参数打包成一个对象，用于接收登录请求参数。
+    public R<String> login(@RequestBody LoginDTO loginDTO) {  //把账号userAccount、密码password两个参数打包成一个对象，用于接收登录请求参数。
         return sysUserService.login(loginDTO.getUserAccount(),loginDTO.getPassword());
     }
 
@@ -47,8 +49,9 @@ public class SysUserController {
     @ApiResponse(responseCode="1000",description="操作成功")
     @ApiResponse(responseCode="2000",description="服务繁忙请稍后重试")
     @ApiResponse(responseCode="3101",description="用户已存在")
-    public R<Void> add(@RequestBody SysUserSaveDTO sysUserSaveDTO){
-        return null;
+    public R<Void> add(@Valid @RequestBody SysUserSaveDTO sysUserSaveDTO){
+
+        return toR(sysUserService.add(sysUserSaveDTO));
     }
     //2.删除
     @DeleteMapping("/{userId}")

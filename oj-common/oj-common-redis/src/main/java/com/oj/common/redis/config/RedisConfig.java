@@ -21,6 +21,7 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
  * redis配置,可以和JWT配合进行身份认证
  */
 @Configuration
+@AutoConfigureBefore(RedisAutoConfiguration.class)
 public class RedisConfig extends CachingConfigurerSupport {
 
     @Bean
