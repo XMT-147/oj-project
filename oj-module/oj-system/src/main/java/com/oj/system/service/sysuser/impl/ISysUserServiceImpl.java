@@ -1,16 +1,20 @@
-package com.oj.system.service.impl;
+package com.oj.system.service.sysuser.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.oj.common.core.constants.HttpConstants;
+import com.oj.common.core.domain.LoginUser;
 import com.oj.common.core.domain.R;
+import com.oj.common.core.domain.vo.LoginUserVO;
 import com.oj.common.core.enums.ResultCode;
 import com.oj.common.core.enums.UserIdentity;
 import com.oj.common.security.exception.ServiceException;
 import com.oj.common.security.service.TokenService;
 import com.oj.system.domain.SysUser;
-import com.oj.system.domain.dto.SysUserSaveDTO;
-import com.oj.system.mapper.SysUserMapper;
-import com.oj.system.service.ISysUserService;
+import com.oj.system.domain.sysuser.dto.SysUserSaveDTO;
+import com.oj.system.mapper.sysuser.SysUserMapper;
+import com.oj.system.service.sysuser.ISysUserService;
 import com.oj.system.utils.BCryptUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,7 +54,7 @@ public class ISysUserServiceImpl implements ISysUserService {
         //用SysUser实体类数据,用SysUser类来接受
         SysUser sysUser = sysUserMapper.selectOne(
                 queryWrapper
-                        .select(SysUser::getUserId,SysUser::getPassword)   //①查userId(雪花算法生成的)后续放到jwt里需要用到,②查密码这列
+                        .select(SysUser::getUserId,SysUser::getPassword,SysUser::getNickName)   //①查userId(雪花算法生成的)后续放到jwt里需要用到,②查密码这列
                         .eq(SysUser::getUserAccount, userAccount));  //查账户这列,userAccount这个值
 
 
@@ -75,7 +79,8 @@ public class ISysUserServiceImpl implements ISysUserService {
             //1.封装成R
             // 2.将登录成功后,
             // 调用封装好的方法createToken(接收用户ID、密钥和身份，生成一个 JWT，并将该用户的身份信息以 userKey 为标识存入 Redis，最后把 JWT 返回给调用方),给客户端返回一个Token
-            return R.ok(tokenService.createToken(sysUser.getUserId(),secret, UserIdentity.ADMIN.getValue()));  //将token返回给客户端
+            return R.ok(tokenService.createToken(sysUser.getUserId(),
+                    secret, UserIdentity.ADMIN.getValue(), sysUser.getNickName()));  //将token返回给客户端
         }
         //登录失败
 //        loginResult.setCode(ResultCode.FAILED_LOGIN.getCode());
@@ -106,6 +111,30 @@ public class ISysUserServiceImpl implements ISysUserService {
 //        sysUser.setCreateTime(LocalDateTime.now());
         return sysUserMapper.insert(sysUser);
 
+    }
+
+    @Override
+    public R<LoginUserVO> info(String token) {
+        if (StrUtil.isNotEmpty(token) && token.startsWith(HttpConstants.PREFIX)) {
+            token = token.replaceFirst(HttpConstants.PREFIX, StrUtil.EMPTY);
+        }
+        LoginUser loginUser = tokenService.getLoginUser(token, secret);
+        if(loginUser==null){
+            return R.fail();
+        }
+        //将获取的信息返回给前端
+        LoginUserVO loginUserVO = new LoginUserVO();// 新建一个给前端的空壳
+        loginUserVO.setNickName(loginUser.getNickName());// 新建一个给前端的空壳
+        return R.ok(loginUserVO);// 返回
+
+    }
+
+    @Override
+    public boolean logout(String token) {
+        if (StrUtil.isNotEmpty(token) && token.startsWith(HttpConstants.PREFIX)) {
+            token = token.replaceFirst(HttpConstants.PREFIX, StrUtil.EMPTY);
+        }
+        return tokenService.deleteLoginUser(token,secret);
     }
 }
 

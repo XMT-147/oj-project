@@ -1,11 +1,13 @@
-package com.oj.system.controller;
+package com.oj.system.controller.sysuser;
 
+import com.oj.common.core.constants.HttpConstants;
 import com.oj.common.core.controller.BaseController;
 import com.oj.common.core.domain.R;
-import com.oj.system.domain.dto.LoginDTO;
-import com.oj.system.domain.dto.SysUserSaveDTO;
-import com.oj.system.domain.vo.SysUserVO;
-import com.oj.system.service.ISysUserService;
+import com.oj.common.core.domain.vo.LoginUserVO;
+import com.oj.system.domain.sysuser.dto.LoginDTO;
+import com.oj.system.domain.sysuser.dto.SysUserSaveDTO;
+import com.oj.system.domain.sysuser.vo.SysUserVO;
+import com.oj.system.service.sysuser.ISysUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -39,6 +41,23 @@ public class SysUserController extends BaseController {
     @ApiResponse(responseCode="3103",description="用户名或密码错误")
     public R<String> login(@RequestBody LoginDTO loginDTO) {  //把账号userAccount、密码password两个参数打包成一个对象，用于接收登录请求参数。
         return sysUserService.login(loginDTO.getUserAccount(),loginDTO.getPassword());
+    }
+
+
+    //管理员登录退出
+    @DeleteMapping("/logout")
+    public R<Void> logout(@RequestHeader(HttpConstants.AUTHENTICATION) String token){
+        return toR(sysUserService.logout(token));
+//        if(logout){
+//            return R.ok();
+//        }
+//        return R.fail();
+    }
+
+
+    @GetMapping("/info")          //因为 token（登录凭证）是放在请求头里传给后端的，@RequestHeader 就是用来从请求头里把 token 取出来的
+    public R<LoginUserVO> info(@RequestHeader(HttpConstants.AUTHENTICATION) String token){
+        return sysUserService.info(token);
     }
 
 

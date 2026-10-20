@@ -1,4 +1,4 @@
-package com.oj.system.domain.dto;
+package com.oj.system.domain.sysuser.dto;
 
 import lombok.Data;
 

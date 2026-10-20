@@ -1,4 +1,4 @@
-package com.oj.system.domain.dto;
+package com.oj.system.domain.sysuser.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
