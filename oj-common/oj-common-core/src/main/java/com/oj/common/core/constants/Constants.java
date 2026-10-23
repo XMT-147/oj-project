@@ -1,0 +1,17 @@
+package com.oj.common.core.constants;
+
+/**
+ * @author: xuming
+ * @description: TODO
+ * @date: 2026/10/23 18:15
+ */
+
+public class Constants {
+    public static final String SPLIT_SEM=";";
+
+    public static final Integer TRUE =1;
+    public static final Integer FALSE =0;
+
+
+}
+
