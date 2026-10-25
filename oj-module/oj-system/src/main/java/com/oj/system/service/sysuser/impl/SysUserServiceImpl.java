@@ -11,7 +11,7 @@ import com.oj.common.core.enums.ResultCode;
 import com.oj.common.core.enums.UserIdentity;
 import com.oj.common.security.exception.ServiceException;
 import com.oj.common.security.service.TokenService;
-import com.oj.system.domain.SysUser;
+import com.oj.system.domain.sysuser.SysUser;
 import com.oj.system.domain.sysuser.dto.SysUserSaveDTO;
 import com.oj.system.mapper.sysuser.SysUserMapper;
 import com.oj.system.service.sysuser.ISysUserService;
@@ -30,7 +30,7 @@ import java.util.List;
  */
 @RefreshScope              //后续变更jwt的secret时,可以不用重启oj-system服务就可以即时生效
 @Service
-public class ISysUserServiceImpl implements ISysUserService {
+public class SysUserServiceImpl implements ISysUserService {
 
     @Value("${jwt.secret}")   //在nacos里配置jwt的secret,后续变更方便
     private String secret;

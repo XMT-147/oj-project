@@ -9,8 +9,9 @@ import lombok.Data;
  */
 @Data
 public class PageQueryDTO {
-    private Integer pageSize=10;//每页显示的题目数量  必传
+
 
     private Integer pageNum=1;//第几页         必传
+    private Integer pageSize=10;//每页显示的题目数量  必传
 }
 

@@ -25,7 +25,7 @@ public class BaseController {
 
     }
 
-    //分页
+    //需要用到分页的请求DTO用它
     public TableDataInfo getTableDatainfo(List<?> list){
 //        list==null || list.isEmpty()
         if(CollectionUtil.isEmpty(list)){

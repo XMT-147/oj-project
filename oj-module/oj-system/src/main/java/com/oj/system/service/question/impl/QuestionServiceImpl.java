@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * @date: 2026/10/10 20:21
  */
 @Service
-public class IQuestionServiceImpl implements IQuestionService {
+public class QuestionServiceImpl implements IQuestionService {
 
     @Autowired
     private QuestionMapper questionMapper;

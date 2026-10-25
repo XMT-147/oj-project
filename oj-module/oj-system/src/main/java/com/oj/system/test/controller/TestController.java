@@ -2,7 +2,7 @@ package com.oj.system.test.controller;
 
 
 import com.oj.common.redis.service.RedisService;
-import com.oj.system.domain.SysUser;
+import com.oj.system.domain.sysuser.SysUser;
 import com.oj.system.test.domain.ValidationDTO;
 import com.oj.system.test.service.TestService;
 import lombok.extern.slf4j.Slf4j;

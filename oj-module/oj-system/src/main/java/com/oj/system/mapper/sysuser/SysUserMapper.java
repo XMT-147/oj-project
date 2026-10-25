@@ -1,7 +1,7 @@
 package com.oj.system.mapper.sysuser;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.oj.system.domain.SysUser;
+import com.oj.system.domain.sysuser.SysUser;
 
 /**
  * @author: xuming

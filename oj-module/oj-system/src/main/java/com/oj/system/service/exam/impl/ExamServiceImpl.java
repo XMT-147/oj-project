@@ -37,7 +37,7 @@ import java.util.Set;
  * @date: 2026/10/14 16:57
  */
 @Service
-public class IExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion> implements IExamService {
+public class ExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion> implements IExamService {
     @Autowired
     private ExamMapper examMapper;
 
