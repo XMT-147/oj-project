@@ -25,7 +25,6 @@ public class ExamController extends BaseController {
     private IExamService examService;
     @GetMapping("list")
     public TableDataInfo list(ExamQueryDTO examQueryDTO){
-        System.out.println("后端接收到的title是：" + examQueryDTO.getTitle());
         return getTableDatainfo(examService.list(examQueryDTO));
     }
 

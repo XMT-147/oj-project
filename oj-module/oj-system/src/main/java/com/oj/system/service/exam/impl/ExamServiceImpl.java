@@ -8,6 +8,7 @@ import com.oj.common.core.enums.ResultCode;
 import cn.hutool.core.bean.BeanUtil;
 import com.github.pagehelper.PageHelper;
 import com.oj.common.security.exception.ServiceException;
+import com.oj.system.controller.manager.ExamCacheManager;
 import com.oj.system.domain.exam.Exam;
 import com.oj.system.domain.exam.ExamQuestion;
 import com.oj.system.domain.exam.dto.ExamAddDTO;
@@ -38,14 +39,17 @@ import java.util.Set;
  */
 @Service
 public class ExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion> implements IExamService {
-    @Autowired
-    private ExamMapper examMapper;
+
 
     @Autowired
     private QuestionMapper questionMapper;
 
     @Autowired
     private ExamQuestionMapper examQuestionMapper;
+    @Autowired
+    private ExamMapper examMapper;
+    @Autowired
+    private ExamCacheManager examCacheManager;
     @Override
     public List<ExamVO> list(ExamQueryDTO examQueryDTO) {
         PageHelper.startPage(examQueryDTO.getPageNum(), examQueryDTO.getPageSize());
@@ -113,21 +117,35 @@ public class ExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion
     public int publish(Long examId) {
         Exam exam = getExam(examId);
         //select count(0) from tb_exam_question where exam_id=#{examId}
+        //防止历史竞赛被操作,判断一下
+        if(exam.getEndTime().isBefore(LocalDateTime.now())){
+            throw new ServiceException(ResultCode.EXAM_IS_FINISH);
+        }
         Long count = examQuestionMapper.selectCount(new LambdaQueryWrapper<ExamQuestion>()
                 .eq(ExamQuestion::getExamId, examId));
         if(count==null || count<=0){
             throw new ServiceException(ResultCode.EXAM_NOT_HAS_QUESTION);
         }
         exam.setStatus(Constants.TRUE);//若成立,将竞赛的状态字段从0改成1
+
+        //将要新发布的竞赛数据存储到redis中,e:t:l  和 e:d:examId这两个key
+        examCacheManager.addCache(exam);
         return examMapper.updateById(exam);//并且同步到数据库
     }
 
     @Override
     public int cancelPublish(Long examId) {
-        Exam exam = getExam(examId);
-        checkExam(exam);
-        exam.setStatus(Constants.FALSE);//若成立,将竞赛的状态字段从1改成0
-        return examMapper.updateById(exam);//并且同步到数据库
+        Exam exam = getExam(examId); //通过examId去数据库查这条数据的全部信息
+        checkExam(exam);//保证竞赛开始期间不允许编辑
+
+        //防止历史竞赛被操作,判断一下
+        if(exam.getEndTime().isBefore(LocalDateTime.now())){
+            throw new ServiceException(ResultCode.EXAM_IS_FINISH);
+        }
+        exam.setStatus(Constants.FALSE);//若成立,将竞赛的状态字段从1改成0(取消发布)❤
+        //取消发布时,将竞赛数据从redis删除
+        examCacheManager.deleteCache(examId);
+        return examMapper.updateById(exam);//并且同步到数据库(即更新status)❤
     }
 
     @Override
@@ -208,6 +226,7 @@ public class ExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion
         return saveBatch(examQuestionList);//批量插入操作,extends继承ServiceImpl<ExamQuestionMapper,ExamQuestion>来实现
     }
 
+    //通过examId去数据库查这条数据的全部信息
     private Exam getExam(Long examId) {
         Exam exam = examMapper.selectById(examId);
         if(exam==null){

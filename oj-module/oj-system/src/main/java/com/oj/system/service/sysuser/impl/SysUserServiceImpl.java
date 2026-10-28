@@ -80,7 +80,7 @@ public class SysUserServiceImpl implements ISysUserService {
             // 2.将登录成功后,
             // 调用封装好的方法createToken(接收用户ID、密钥和身份，生成一个 JWT，并将该用户的身份信息以 userKey 为标识存入 Redis，最后把 JWT 返回给调用方),给客户端返回一个Token
             return R.ok(tokenService.createToken(sysUser.getUserId(),
-                    secret, UserIdentity.ADMIN.getValue(), sysUser.getNickName()));  //将token返回给客户端
+                    secret, UserIdentity.ADMIN.getValue(), sysUser.getNickName(),null));  //将token返回给客户端
         }
         //登录失败
 //        loginResult.setCode(ResultCode.FAILED_LOGIN.getCode());

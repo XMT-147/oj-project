@@ -1,5 +1,6 @@
 package com.oj.friend;
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
@@ -9,7 +10,8 @@ import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
  * @description: TODO
  * @date: 2026/9/15 12:29
  */
-@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})//,scanBasePackages = "com.oj"
+@SpringBootApplication
+@MapperScan("com.oj.**.mapper;")
 public class OjFriendApplication {
 
     public static void main(String[] args) {

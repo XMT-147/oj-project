@@ -11,5 +11,7 @@ import lombok.Data;
 public class LoginUserVO {
 
     private String nickName;
+    private String headImage;//头像
+
 }
 

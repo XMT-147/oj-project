@@ -28,7 +28,7 @@ public class TokenService {
 @Autowired
 private RedisService redisService;
 
-    public String  createToken(Long userId,String secret,Integer identity,String nickName){
+    public String  createToken(Long userId,String secret,Integer identity,String nickName,String headImage){
         //登录成功后,调用方法,给客户端返回一个Token
         //1.用jwt存用户的唯一标识,userId
         //带 userId 是告诉服务端“我是谁”，用来识别用户身份；带 userKey 是告诉服务端“我是哪一次登录”，用来控制这次登录会话是否有效（能不能被踢下线、过期没）
@@ -53,6 +53,7 @@ private RedisService redisService;
         LoginUser loginUser=new LoginUser();
         loginUser.setIdentity(identity);
         loginUser.setNickName(nickName);
+        loginUser.setHeadImage(headImage);
         //将key-value写入redis里存
         redisService.setCacheObject(tokenKey,loginUser,CacheConstants.EXP, TimeUnit.MINUTES);
 
