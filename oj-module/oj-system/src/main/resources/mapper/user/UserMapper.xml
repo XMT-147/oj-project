@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.oj.system.mapper.user.UserMapper">
+
+    <select id="selectUserList" resultType="com.oj.system.domain.user.vo.UserVO">
+        SELECT    <!-- 当两个搜索框都是空白的时候,则是搜索返回表中的全部数据,也就是这里显示的列表-->
+            user_id,
+            nick_name,
+            sex,
+            phone,
+            email,
+            wechat,
+            school_name,
+            major_name,
+            introduce,
+            status
+        FROM
+            tb_user
+        <where>   <!--搜索框两条件:用户id和用户昵称,这里用动态sql,则是让其中一个搜索框可不必选-->
+            <if test="userId !=null ">
+                user_id = #{userId}
+            </if>
+            <if test="nickName !=null and nickName != ''">
+                AND nick_name like concat('%', #{nickName}, '%')
+            </if>
+        </where>
+        ORDER BY
+        create_time DESC
+    </select>
+</mapper>
