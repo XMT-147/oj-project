@@ -1,8 +1,11 @@
 package com.oj.common.security.interceptor;
 
 import cn.hutool.core.util.StrUtil;
+import com.oj.common.core.constants.Constants;
 import com.oj.common.core.constants.HttpConstants;
+import com.oj.common.core.utils.ThreadLocalUtil;
 import com.oj.common.security.service.TokenService;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,9 +34,22 @@ public class TokenInterceptor implements HandlerInterceptor {
         if(StrUtil.isEmpty(token)){
             return true;
         }
-        tokenService.extendToken(token,secret);
+        //这里用ThreadLocal来存通过请求头获取的userId
+        Claims claims = tokenService.getClaims(token, secret);
+        Long userId = tokenService.getUserId(claims);
+        ThreadLocalUtil.set(Constants.USER_ID, userId);
+        tokenService.extendToken(claims);
         return true;
     }
+
+    //在请求处理完成后清理 ThreadLocal 中的数据，防止内存泄漏和线程数据污染
+    @Override
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response,Object handler,Exception ex) throws Exception{
+        ThreadLocalUtil.remove();
+
+    }
+
+
 
     private String getToken(HttpServletRequest request) {
         String token = request.getHeader(HttpConstants.AUTHENTICATION);

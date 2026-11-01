@@ -47,8 +47,19 @@ public enum ResultCode {
     EXAM_QUESTION_NOT_EXISTS           (3204, "为竞赛新增的题目不存在"),
     EXAM_STARTED                        (3205,"竞赛已经开始,无法进行操作"),
     EXAM_NOT_HAS_QUESTION               (3206,"竞赛当中不包含题目"),
-    EXAM_IS_FINISH                      (3207,"该竞赛已经结束不能进行操作");
+    EXAM_IS_FINISH                      (3207,"该竞赛已经结束不能进行操作"),
 
+
+    USER_EXAM_HAS_ENTER             (3301,"用户已经报过名,无需重复报名"),
+
+
+
+
+
+
+
+
+    ;
     private int code;
     private String msg;
 }

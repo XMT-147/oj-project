@@ -76,7 +76,7 @@ public class ExamCacheManager {
         List<ExamVO> examVOList = assembleExamVOList(examIdList);
         if (CollectionUtil.isEmpty(examVOList)) {
             //说明redis中数据可能有问题 从数据库中查数据并且重新刷新缓存
-            examVOList = getExamListByDB(examQueryDTO, userId); //从数据库中获取数据
+            examVOList = getExamListByDB(examQueryDTO,userId); //从数据库中获取数据
             refreshCache(examQueryDTO.getType(), userId);//刷新缓存
         }
         return examVOList;
@@ -88,6 +88,7 @@ public class ExamCacheManager {
         return redisService.getCacheListByRange(getExamRankListKey(examRankDTO.getExamId()), start, end, ExamRankVO.class);
     }
 
+    //给你一个用户的 ID，它还给你一个包含该用户报名的所有考试 ID 的集合（List）
     public List<Long> getAllUserExamList(Long userId) {
         String examListKey = CacheConstants.USER_EXAM_LIST + userId;
         List<Long> userExamIdList = redisService.getCacheListByRange(examListKey, 0, -1, Long.class);
@@ -103,10 +104,6 @@ public class ExamCacheManager {
         return userExamList.stream().map(UserExam::getExamId).collect(Collectors.toList());
     }
 
-    public void addUserExamCache(Long userId, Long examId) {
-        String userExamListKey = getUserExamListKey(userId);
-        redisService.leftPushForList(userExamListKey, examId);
-    }
 
 //    public Long getFirstQuestion(Long examId) {
 //        return redisService.indexForList(getExamQuestionListKey(examId), 0, Long.class);
@@ -129,6 +126,13 @@ public class ExamCacheManager {
 //        return redisService.indexForList(getExamQuestionListKey(examId), index + 1, Long.class);
 //    }
 
+
+    //往缓存redis里存报名人信息(u:e:l):examId
+    public void addUserExamCache(Long userId,Long examId){
+        String userExamListKey = getUserExamListKey(userId);//获取拼接后的key: u:e:l:
+        redisService.leftPushForList(userExamListKey, examId);//往缓存redis里存key-Value --> (u:e:l):examId
+
+    }
     //刷新redis缓存逻辑
     public void refreshCache(Integer examListType, Long userId) {
         List<Exam> examList = new ArrayList<>();
@@ -237,6 +241,7 @@ public class ExamCacheManager {
         return CacheConstants.USER_EXAM_LIST + userId;
     }
 
+
     private String getExamQuestionListKey(Long examId) {
         return CacheConstants.EXAM_QUESTION_LIST + examId;
     }
@@ -244,5 +249,7 @@ public class ExamCacheManager {
     private String getExamRankListKey(Long examId) {
         return CacheConstants.EXAM_RANK_LIST + examId;
     }
+
+
 }
 

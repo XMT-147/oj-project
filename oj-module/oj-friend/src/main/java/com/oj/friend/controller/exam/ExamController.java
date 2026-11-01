@@ -26,6 +26,7 @@ public class ExamController extends BaseController {
         return getTableDatainfo(examService.list(examQueryDTO));
     }
 
+    //优化
     @GetMapping("/semiLogin/redis/list")   //将特定数据存到redis中,
     public TableDataInfo redisList(ExamQueryDTO examQueryDTO){
         return examService.redisList(examQueryDTO);

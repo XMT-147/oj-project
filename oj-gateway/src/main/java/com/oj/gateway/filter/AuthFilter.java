@@ -6,12 +6,14 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 
 import com.oj.common.core.constants.CacheConstants;
+import com.oj.common.core.constants.Constants;
 import com.oj.common.core.constants.HttpConstants;
 
 import com.oj.common.core.domain.LoginUser;
 import com.oj.common.core.domain.R;
 import com.oj.common.core.enums.ResultCode;
 import com.oj.common.core.enums.UserIdentity;
+import com.oj.common.core.utils.ThreadLocalUtil;
 import com.oj.common.redis.service.RedisService;
 
 import com.oj.common.core.utils.JwtUtils;
@@ -36,6 +38,9 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+
+import static com.oj.common.core.constants.Constants.USER_ID;
+
 /**
  * @author: xuming
  * @description: TODO

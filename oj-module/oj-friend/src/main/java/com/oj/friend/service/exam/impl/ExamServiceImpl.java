@@ -3,7 +3,9 @@ package com.oj.friend.service.exam.impl;
 import cn.hutool.core.collection.CollectionUtil;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
+import com.oj.common.core.constants.Constants;
 import com.oj.common.core.domain.TableDataInfo;
+import com.oj.common.core.utils.ThreadLocalUtil;
 import com.oj.friend.domain.exam.dto.ExamQueryDTO;
 import com.oj.friend.domain.exam.vo.ExamVO;
 import com.oj.friend.manager.ExamCacheManager;
@@ -52,8 +54,22 @@ public class ExamServiceImpl implements IExamService {
         if(CollectionUtil.isEmpty(examVOList)){
             return TableDataInfo.empty();
         }
+        assembleExamVOList(examVOList);
 
         return TableDataInfo.success(examVOList,total);
+    }
+
+    private void assembleExamVOList(List<ExamVO> examVOList) {
+        Long userId = ThreadLocalUtil.get(Constants.USER_ID, Long.class);
+        List<Long> userExamIdList = examCacheManager.getAllUserExamList(userId);
+        if(CollectionUtil.isEmpty(userExamIdList)){
+            return;
+        }
+        for(ExamVO examVO : examVOList){
+            if(userExamIdList.contains(examVO.getExamId())){
+                examVO.setEnter(true);
+            }
+        }
     }
 }
 

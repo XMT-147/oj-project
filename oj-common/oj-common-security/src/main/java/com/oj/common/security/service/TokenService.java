@@ -63,7 +63,7 @@ private RedisService redisService;
     //延长token的有效时间,就是延长redis当中从存储的用于用户身份认证的敏感信息的有效时间 操作redis :token->唯一标识
 
     //在身份认证通过之后才会调用,在每个请求到达controller层之前!!   --->所以在拦截器中调用
-    public void extendToken(String token,String secret){
+    public void extendToken(Claims claims){
 //        Claims claims;
 //        try {
 //            claims = JwtUtils.parseToken(token, secret); //获取令牌中信息 解析payload中信息,payload里存这用户的唯一标识信息
@@ -79,7 +79,7 @@ private RedisService redisService;
 //
 //        }
 //        String userKey = JwtUtils.getUserKey(claims); //获取jwt中的key
-        String userKey = getUserKey(token, secret);
+        String userKey = getUserKey(claims);
         if(userKey==null){
             return;
         }
@@ -94,6 +94,8 @@ private RedisService redisService;
 
         }
     }
+
+
 
     private String getTokenKey(String userKey){
         return CacheConstants.LOGIN_TOKEN_KEY + userKey;
@@ -116,22 +118,39 @@ private RedisService redisService;
 
     }
 
+    public Long getUserId(Claims claims){
+
+        if (claims == null) return null;
+        return Long.valueOf(JwtUtils.getUserId(claims)); //获取jwt中的userId
+    }
+
+    private String getUserKey(Claims claims){
+        if (claims == null) return null;
+        return JwtUtils.getUserKey(claims); //获取jwt中的key
+    }
+
     private String getUserKey(String token,String secret){
+        Claims claims = getClaims(token, secret);
+        if (claims == null) return null;
+        return JwtUtils.getUserKey(claims); //获取jwt中的key
+    }
+
+    public Claims getClaims(String token, String secret) {
         Claims claims;
         try {
             claims = JwtUtils.parseToken(token, secret); //获取令牌中信息 解析payload中信息,payload里存这用户的唯一标识信息
             if (claims == null) {
                 //TODO
-                log.error("解析token,{},出现异常",token);
+                log.error("解析token,{},出现异常", token);
                 return null;
             }
         } catch (Exception e) {
             //TODO
-            log.error("解析token,{},出现异常",token,e);
+            log.error("解析token,{},出现异常", token,e);
             return null;
 
         }
-        return JwtUtils.getUserKey(claims); //获取jwt中的key
+        return claims;
     }
 
 
