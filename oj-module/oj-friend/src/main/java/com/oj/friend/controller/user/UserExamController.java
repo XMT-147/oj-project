@@ -1,0 +1,36 @@
+package com.oj.friend.controller.user;
+
+import com.oj.common.core.constants.HttpConstants;
+import com.oj.common.core.controller.BaseController;
+import com.oj.common.core.domain.R;
+import com.oj.common.core.domain.TableDataInfo;
+import com.oj.friend.domain.exam.dto.ExamDTO;
+import com.oj.friend.domain.exam.dto.ExamQueryDTO;
+import com.oj.friend.service.user.IUserExamService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * @author: xuming
+ * @description: TODO
+ * @date: 2026/10/31 16:18
+ */
+@RestController
+@RequestMapping("/user/exam")
+public class UserExamController extends BaseController {
+
+    @Autowired
+    private IUserExamService userExamService;
+
+    @PostMapping("/enter")
+    public R<Void> enter(@RequestHeader(HttpConstants.AUTHENTICATION) String token, @RequestBody ExamDTO examDTO){
+       return toR(userExamService.enter(token,examDTO.getExamId()));
+    }
+
+    @GetMapping("/list")
+    public TableDataInfo list(ExamQueryDTO examQueryDTO){
+        return userExamService.list(examQueryDTO);
+    }
+
+}
+
