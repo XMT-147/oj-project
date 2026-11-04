@@ -104,6 +104,9 @@ public class ExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion
     @Transactional(rollbackFor = Exception.class)
     public int delete(Long examId) {
         Exam exam = getExam(examId);
+        if(Constants.TRUE.equals(exam.getStatus())){
+            throw new ServiceException(ResultCode.EXAM_IS_PUBLISH);
+        }
         checkExam(exam);
 
          examQuestionMapper.delete(new LambdaQueryWrapper<ExamQuestion>()
@@ -174,6 +177,9 @@ public class ExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion
     @Override
     public int edit(ExamEditDTO examEditDTO) {
         Exam exam = getExam(examEditDTO.getExamId());
+        if(Constants.TRUE.equals(exam.getStatus())){
+            throw new ServiceException(ResultCode.EXAM_IS_PUBLISH);
+        }
         checkExam(exam);
         checkExamSaveParams(examEditDTO,examEditDTO.getExamId());
         exam.setTitle(examEditDTO.getTitle());

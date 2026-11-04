@@ -12,8 +12,10 @@ import com.oj.system.domain.question.Question;
 import com.oj.system.domain.question.dto.QuestionAddDTO;
 import com.oj.system.domain.question.dto.QuestionEditDTO;
 import com.oj.system.domain.question.dto.QuestionQueryDTO;
+import com.oj.system.domain.question.es.QuestionES;
 import com.oj.system.domain.question.vo.QuestionDetailVO;
 import com.oj.system.domain.question.vo.QuestionVO;
+import com.oj.system.elasticsearch.QuestionRepository;
 import com.oj.system.mapper.question.QuestionMapper;
 import com.oj.system.service.question.IQuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +36,9 @@ public class QuestionServiceImpl implements IQuestionService {
 
     @Autowired
     private QuestionMapper questionMapper;
+
+    @Autowired
+    private QuestionRepository questionRepository;
 
     @Override
     public List<QuestionVO> list(QuestionQueryDTO questionQueryDTO) {
@@ -64,7 +69,7 @@ public class QuestionServiceImpl implements IQuestionService {
     }
 
     @Override
-    public int add(QuestionAddDTO questionAddDTO) {
+    public boolean add(QuestionAddDTO questionAddDTO) {
         //新增题目前用title判断,数据库是否已有该题目,防止重复
         List<Question> questionList =questionMapper.selectList(new LambdaQueryWrapper<Question>()
                 .eq(Question::getTitle, questionAddDTO.getTitle()));
@@ -75,8 +80,14 @@ public class QuestionServiceImpl implements IQuestionService {
 
         Question question = new Question();
         BeanUtil.copyProperties(questionAddDTO, question);
-        return questionMapper.insert(question);
-
+        int insert = questionMapper.insert(question);
+        if(insert<=0){
+            return false;
+        }
+        QuestionES questionES=new QuestionES();
+        BeanUtil.copyProperties(question, questionES);
+        questionRepository.save(questionES);
+        return true;
     }
 
     @Override
@@ -107,12 +118,20 @@ public class QuestionServiceImpl implements IQuestionService {
         oldQuestion.setQuestionCase(questionEditDTO.getQuestionCase());
         oldQuestion.setDefaultCode(questionEditDTO.getDefaultCode());
         oldQuestion.setMainFuc(questionEditDTO.getMainFuc());
+
+        QuestionES questionES=new QuestionES();
+        BeanUtil.copyProperties(oldQuestion, questionES);
+        questionRepository.save(questionES);
         return questionMapper.updateById(oldQuestion);
     }
 
     @Override
     public int delete(Long questionId) {
         Question question = getQuestionOrThrow(questionId);
+        if(question==null){
+            throw new ServiceException(ResultCode.FAILED_NOT_EXISTS);
+        }
+        questionRepository.deleteById(questionId);
         return questionMapper.deleteById(questionId);
 
     }
