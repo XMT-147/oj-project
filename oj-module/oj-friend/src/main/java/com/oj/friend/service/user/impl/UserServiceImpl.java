@@ -12,17 +12,23 @@ import com.oj.common.core.domain.vo.LoginUserVO;
 import com.oj.common.core.enums.ResultCode;
 import com.oj.common.core.enums.UserIdentity;
 import com.oj.common.core.enums.UserStatus;
+import com.oj.common.core.utils.ThreadLocalUtil;
 import com.oj.common.message.service.AliSmsService;
 import com.oj.common.redis.service.RedisService;
 import com.oj.common.security.exception.ServiceException;
 import com.oj.common.security.service.TokenService;
 import com.oj.friend.domain.user.User;
 import com.oj.friend.domain.user.dto.UserDTO;
+import com.oj.friend.domain.user.dto.UserUpdateDTO;
+import com.oj.friend.domain.user.vo.UserVO;
+import com.oj.friend.manager.UserCacheManager;
 import com.oj.friend.mapper.user.UserMapper;
 import com.oj.friend.service.user.IUserService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -35,6 +41,7 @@ import java.util.regex.Pattern;
  * @description: TODO
  * @date: 2026/10/24 11:24
  */
+@Slf4j
 @Service
 public class UserServiceImpl implements IUserService {
 
@@ -53,6 +60,9 @@ public class UserServiceImpl implements IUserService {
     @Value("${jwt.secret}")   //在nacos里配置jwt的secret,后续变更方便
     private String secret;
 
+    @Value("${file.oss.downloadUrl}")
+    private String downloadUrl;
+
 
 
     @Autowired
@@ -63,6 +73,9 @@ public class UserServiceImpl implements IUserService {
     private UserMapper userMapper;
     @Autowired
     private TokenService tokenService;
+    @Autowired
+    private UserCacheManager userCacheManager;
+
 
     @Override
     public boolean sendCode(UserDTO userDTO) {
@@ -173,9 +186,164 @@ public class UserServiceImpl implements IUserService {
         //将获取的信息返回给前端
         LoginUserVO loginUserVO = new LoginUserVO();// 新建一个给前端的空壳
         loginUserVO.setNickName(loginUser.getNickName());
-        loginUserVO.setHeadImage(loginUser.getHeadImage());
+        if(StrUtil.isNotEmpty(loginUser.getHeadImage())){
+            loginUserVO.setHeadImage(downloadUrl + loginUser.getHeadImage());
+        }
         return R.ok(loginUserVO);// 返回
 
+    }
+
+    @Override
+    public UserVO detail() {
+        //1.获取用户id
+        Long userId= ThreadLocalUtil.get(Constants.USER_ID, Long.class);
+        //判断该用户是否存在
+        if(userId==null){
+            throw new ServiceException(ResultCode.FAILED_USER_NOT_EXISTS);
+        }
+        //2.用户不为空,则先从缓存中获取改用户信息
+        UserVO userVO=userCacheManager.getUserById(userId);
+        //判断该数据是否为空
+        if(userVO==null){
+            throw new ServiceException(ResultCode.FAILED_USER_NOT_EXISTS);
+        }
+        if(StrUtil.isNotEmpty(userVO.getHeadImage())){
+            userVO.setHeadImage(downloadUrl + userVO.getHeadImage());
+        }
+        return userVO;
+    }
+
+//    @Override
+//    public int edit(UserUpdateDTO userUpdateDTO) {
+//        //获取用户id
+//        Long userId=ThreadLocalUtil.get(Constants.USER_ID, Long.class);
+//        if(userId==null){
+//            throw new ServiceException(ResultCode.FAILED_USER_NOT_EXISTS);
+//        }
+//        //去数据库中查
+//        User user = userMapper.selectById(userId);
+//        if(user==null){
+//            throw new ServiceException(ResultCode.FAILED_USER_NOT_EXISTS);
+//        }
+//        //编辑用户各个字段的信息
+//        user.setNickName(userUpdateDTO.getNickName());
+//        user.setSex(userUpdateDTO.getSex());
+//        user.setSchoolName(userUpdateDTO.getSchoolName());
+//        user.setMajorName(userUpdateDTO.getMajorName());
+//        user.setPhone(userUpdateDTO.getPhone());
+//        user.setEmail(userUpdateDTO.getEmail());
+//        user.setWechat(userUpdateDTO.getWechat());
+//        user.setIntroduce(userUpdateDTO.getIntroduce());
+//        //更新用户缓存
+//        userCacheManager.refreshUser(user);
+//        tokenService.refreshLoginUser(user.getNickName(),user.getHeadImage(),
+//                ThreadLocalUtil.get(Constants.USER_KEY,String.class));
+//        return userMapper.updateById(user);
+//    }
+//
+//    @Override
+//    public int updateHeadImage(String headImage) {
+//        //获取用户id
+//        Long userId=ThreadLocalUtil.get(Constants.USER_ID, Long.class);
+//        if(userId==null){
+//            throw new ServiceException(ResultCode.FAILED_USER_NOT_EXISTS);
+//        }
+//        //去数据库中查
+//        User user = userMapper.selectById(userId);
+//        if(user==null){
+//            throw new ServiceException(ResultCode.FAILED_USER_NOT_EXISTS);
+//        }
+//        //编辑用户各个字段的信息
+//        user.setHeadImage(headImage);
+//
+//        //更新用户缓存
+//        userCacheManager.refreshUser(user);
+//        tokenService.refreshLoginUser(user.getNickName(),user.getHeadImage(),
+//                ThreadLocalUtil.get(Constants.USER_KEY,String.class));
+//        return userMapper.updateById(user);
+//    }
+@Override
+public int edit(UserUpdateDTO userUpdateDTO) {
+    // 1. 获取当前登录用户（抽取公共方法）
+    User user = getCurrentUser();
+
+    // 2. 编辑用户各个字段的信息
+    user.setNickName(userUpdateDTO.getNickName());
+    user.setSex(userUpdateDTO.getSex());
+    user.setSchoolName(userUpdateDTO.getSchoolName());
+    user.setMajorName(userUpdateDTO.getMajorName());
+    user.setPhone(userUpdateDTO.getPhone());
+    user.setEmail(userUpdateDTO.getEmail());
+    user.setWechat(userUpdateDTO.getWechat());
+    user.setIntroduce(userUpdateDTO.getIntroduce());
+
+    // 3. 落库并刷新缓存/token
+    return updateDbAndRefreshCache(user);
+}
+
+    @Override
+    public int updateHeadImage(String headImage) {
+        // 工作中的常规防御：参数校验
+        if (StrUtil.isBlank(headImage)) {
+            throw new ServiceException(ResultCode.FAILED_PARAMS_VALIDATE);
+        }
+
+        // 1. 获取当前登录用户
+        User user = getCurrentUser();
+
+        // 2. 编辑头像
+        user.setHeadImage(headImage);
+
+        // 3. 落库并刷新缓存/token
+        return updateDbAndRefreshCache(user);
+    }
+
+    // ==================== 以下为抽取的公共方法 ====================
+
+    /**
+     * 获取当前登录用户，避免重复代码
+     */
+    private User getCurrentUser() {
+        Long userId = ThreadLocalUtil.get(Constants.USER_ID, Long.class);
+        if (userId == null) {
+            throw new ServiceException(ResultCode.FAILED_USER_NOT_EXISTS);
+        }
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new ServiceException(ResultCode.FAILED_USER_NOT_EXISTS);
+        }
+        return user;
+    }
+
+    /**
+     * 工作标准：先更新数据库，成功后再刷新缓存和 Token。
+     * 并且缓存/Token 刷新失败只记日志，不影响接口返回结果。
+     */
+    private int updateDbAndRefreshCache(User user) {
+        // 1. 先落库（数据库是唯一真理）
+        int rows = userMapper.updateById(user);
+
+        // 2. 如果更新成功，再刷新派生数据（缓存、Token）
+        if (rows > 0) {
+            try {
+                userCacheManager.refreshUser(user);
+            } catch (Exception e) {
+                // 缓存刷失败了不要紧，记日志，等缓存过期会自动回源数据库
+                log.error("刷新用户缓存失败, userId={}", user.getUserId(), e);
+            }
+
+            try {
+                tokenService.refreshLoginUser(
+                        user.getNickName(),
+                        user.getHeadImage(),
+                        ThreadLocalUtil.get(Constants.USER_KEY, String.class)
+                );
+            } catch (Exception e) {
+                // Token刷失败也不要紧，记日志，等用户下次登录会纠正
+                log.error("刷新登录Token失败, userId={}", user.getUserId(), e);
+            }
+        }
+        return rows;
     }
 
     //验证码比对:redis中的验证码VS前端传来的验证码

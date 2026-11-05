@@ -17,6 +17,9 @@ public class Constants {
 
     public static final String USER_ID="user_id";
 
+    public static final String USER_KEY = "user_key";
+
+
 
 
 }

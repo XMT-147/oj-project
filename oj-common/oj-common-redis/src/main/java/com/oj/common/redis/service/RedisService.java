@@ -195,6 +195,42 @@ public class RedisService {
     }
 
 
+    /**
+     * 获取指定元素在 Redis 列表中的位置（下标）。
+     * <p>
+     * 场景举例：在题目列表中，查找当前题目排在第几个。
+     * 对应 Redis 命令：LPOS (List Position)
+     *
+     * @param key   Redis 键名（如题目列表 CacheConstants.QUESTION_LIST）
+     * @param value 要查找的具体元素值（如当前题目的 ID）
+     * @param <T>   元素的数据类型
+     * @return 返回该元素的下标（从 0 开始算）；如果找不到该元素，返回 -1。
+     */
+    public <T> Long indexOfForList(final String key, T value){
+        return redisTemplate.opsForList().indexOf(key, value);
+
+    }
+
+    /**
+     * 根据下标获取 Redis 列表中指定位置的元素。
+     * <p>
+     * 场景举例：已知上一题排在当前题目的前一个位置，通过下标获取上一题的具体数据。
+     * 对应 Redis 命令：LINDEX (List Index)
+     *
+     * @param key   Redis 键名（如题目列表 CacheConstants.QUESTION_LIST）
+     * @param index 元素的下标位置（从 0 开始算）
+     * @param clazz 返回元素的 Class 类型（用于将 JSON 字符串反序列化为 Java 对象）
+     * @param <T>   元素的数据类型
+     * @return 返回该下标位置的具体元素对象；如果下标越界（或列表为空），返回 null。
+     */
+    public <T> T indexForList(final String key, Long index, Class<T> clazz){
+        Object t = redisTemplate.opsForList().index(key, index);
+        return JSON.parseObject(String.valueOf(t), clazz);
+
+    }
+
+
+
     //************************ 操作Hash类型 ***************************
     public <T> T getCacheMapValue(final String key, final String hKey, Class<T> clazz) {
         Object cacheMapValue = redisTemplate.opsForHash().get(key, hKey);
@@ -248,6 +284,10 @@ public class RedisService {
 
     public Long deleteCacheMapValue(final String key, final String hKey) {
         return redisTemplate.opsForHash().delete(key, hKey);
+    }
+
+    public Long incrementHashValue(final String key, final String hKey, long delta) {
+        return redisTemplate.opsForHash().increment(key, hKey, delta);
     }
 }
 

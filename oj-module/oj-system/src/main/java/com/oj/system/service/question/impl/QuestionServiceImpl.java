@@ -16,6 +16,7 @@ import com.oj.system.domain.question.es.QuestionES;
 import com.oj.system.domain.question.vo.QuestionDetailVO;
 import com.oj.system.domain.question.vo.QuestionVO;
 import com.oj.system.elasticsearch.QuestionRepository;
+import com.oj.system.manager.QuestionCacheManager;
 import com.oj.system.mapper.question.QuestionMapper;
 import com.oj.system.service.question.IQuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,9 @@ public class QuestionServiceImpl implements IQuestionService {
 
     @Autowired
     private QuestionRepository questionRepository;
+
+    @Autowired
+    private QuestionCacheManager questionCacheManager;
 
     @Override
     public List<QuestionVO> list(QuestionQueryDTO questionQueryDTO) {
@@ -73,7 +77,6 @@ public class QuestionServiceImpl implements IQuestionService {
         //新增题目前用title判断,数据库是否已有该题目,防止重复
         List<Question> questionList =questionMapper.selectList(new LambdaQueryWrapper<Question>()
                 .eq(Question::getTitle, questionAddDTO.getTitle()));
-
         if(CollectionUtil.isNotEmpty(questionList)){
             throw new ServiceException(ResultCode.FAILED_ALREADY_EXISTS);
         }
@@ -87,6 +90,9 @@ public class QuestionServiceImpl implements IQuestionService {
         QuestionES questionES=new QuestionES();
         BeanUtil.copyProperties(question, questionES);
         questionRepository.save(questionES);
+        //当从数据库查出的数据同步到redis缓存时,管理端在此刻添加或删除了题目,会影响题目是顺序
+        //所以需要在增删后立刻同步到缓存中
+        questionCacheManager.addCache(question.getQuestionId());
         return true;
     }
 
@@ -132,6 +138,7 @@ public class QuestionServiceImpl implements IQuestionService {
             throw new ServiceException(ResultCode.FAILED_NOT_EXISTS);
         }
         questionRepository.deleteById(questionId);
+        questionCacheManager.deleteCache(questionId);
         return questionMapper.deleteById(questionId);
 
     }
