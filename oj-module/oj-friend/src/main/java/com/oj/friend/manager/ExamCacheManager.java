@@ -105,26 +105,26 @@ public class ExamCacheManager {
     }
 
 
-//    public Long getFirstQuestion(Long examId) {
-//        return redisService.indexForList(getExamQuestionListKey(examId), 0, Long.class);
-//    }
-//
-//    public Long preQuestion(Long examId, Long questionId) {
-//        Long index = redisService.indexOfForList(getExamQuestionListKey(examId), questionId);
-//        if (index == 0) {
-//            throw new ServiceException(ResultCode.FAILED_FIRST_QUESTION);
-//        }
-//        return redisService.indexForList(getExamQuestionListKey(examId), index - 1, Long.class);
-//    }
-//
-//    public Long nextQuestion(Long examId, Long questionId) {
-//        Long index = redisService.indexOfForList(getExamQuestionListKey(examId), questionId);
-//        long lastIndex = getExamQuestionListSize(examId) - 1;
-//        if (index == lastIndex) {
-//            throw new ServiceException(ResultCode.FAILED_LAST_QUESTION);
-//        }
-//        return redisService.indexForList(getExamQuestionListKey(examId), index + 1, Long.class);
-//    }
+    public Long getFirstQuestion(Long examId) {
+        return redisService.indexForList(getExamQuestionListKey(examId),0,Long.class);
+    }
+
+    public Long preQuestion(Long examId, Long questionId) {
+        Long index = redisService.indexOfForList(getExamQuestionListKey(examId), questionId);
+        if (index == 0) {
+            throw new ServiceException(ResultCode.FAILED_FIRST_QUESTION);
+        }
+        return redisService.indexForList(getExamQuestionListKey(examId), index - 1, Long.class);
+    }
+
+    public Long nextQuestion(Long examId, Long questionId) {
+        Long index = redisService.indexOfForList(getExamQuestionListKey(examId), questionId);
+        long lastIndex = getExamQuestionListSize(examId) - 1;
+        if (index == lastIndex) {
+            throw new ServiceException(ResultCode.FAILED_LAST_QUESTION);
+        }
+        return redisService.indexForList(getExamQuestionListKey(examId), index + 1, Long.class);
+    }
 
 
     //往缓存redis里存报名人信息(u:e:l):examId
@@ -170,6 +170,7 @@ public class ExamCacheManager {
     }
 
     public void refreshExamQuestionCache(Long examId) {
+        //先去数据库查询竞赛的题目列表
         List<ExamQuestion> examQuestionList = examQuestionMapper.selectList(new LambdaQueryWrapper<ExamQuestion>()
                 .select(ExamQuestion::getQuestionId)
                 .eq(ExamQuestion::getExamId, examId)
@@ -180,6 +181,8 @@ public class ExamCacheManager {
         List<Long> examQuestionIdList = examQuestionList.stream().map(ExamQuestion::getQuestionId).toList();
         redisService.rightPushAll(getExamQuestionListKey(examId), examQuestionIdList);
         //节省 redis缓存资源
+        //这行代码是在计算“距离今天半夜 24 点（也就是明天 0 点），还剩下多少秒”
+        //为Redis中的key设置过期时间：“这个 Key 只活 "此时距离今天半夜 24 点"  秒，到点你直接把它自动删了
         long seconds = ChronoUnit.SECONDS.between(LocalDateTime.now(),
                 LocalDateTime.now().plusDays(1).withHour(0).withMinute(0).withSecond(0).withNano(0));
         redisService.expire(getExamQuestionListKey(examId), seconds, TimeUnit.SECONDS);
@@ -242,6 +245,7 @@ public class ExamCacheManager {
     }
 
 
+    //竞赛中的题目key
     private String getExamQuestionListKey(Long examId) {
         return CacheConstants.EXAM_QUESTION_LIST + examId;
     }
@@ -249,6 +253,7 @@ public class ExamCacheManager {
     private String getExamRankListKey(Long examId) {
         return CacheConstants.EXAM_RANK_LIST + examId;
     }
+
 
 
 }

@@ -9,6 +9,7 @@ import com.oj.common.core.utils.ThreadLocalUtil;
 import com.oj.friend.domain.exam.dto.ExamQueryDTO;
 import com.oj.friend.domain.exam.vo.ExamVO;
 import com.oj.friend.manager.ExamCacheManager;
+import com.oj.friend.manager.QuestionCacheManager;
 import com.oj.friend.mapper.exam.ExamMapper;
 import com.oj.friend.service.exam.IExamService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,9 @@ public class ExamServiceImpl implements IExamService {
     private ExamMapper examMapper;
     @Autowired
     private ExamCacheManager examCacheManager;
+    @Autowired
+    private QuestionCacheManager questionCacheManager;
+
 
     //从数据库当中去查询竞赛列表数据
     @Override
@@ -59,6 +63,25 @@ public class ExamServiceImpl implements IExamService {
         return TableDataInfo.success(examVOList,total);
     }
 
+    //获取竞赛中的第一题,就可以根据下一题的实现逻辑来知道每个竞赛的题目列表
+    @Override
+    public String getFirstQuestion(Long examId) {
+        checkAndRefresh(examId);
+        return examCacheManager.getFirstQuestion(examId).toString();
+    }
+
+    @Override
+    public String preQuesiton(Long examId, Long questionId) {
+        checkAndRefresh(examId);
+        return examCacheManager.preQuestion(examId,questionId).toString();
+    }
+
+    @Override
+    public String nextQuestion(Long examId, Long questionId) {
+        checkAndRefresh(examId);
+        return examCacheManager.nextQuestion(examId,questionId).toString();
+    }
+
     private void assembleExamVOList(List<ExamVO> examVOList) {
         Long userId = ThreadLocalUtil.get(Constants.USER_ID, Long.class);
         List<Long> userExamIdList = examCacheManager.getAllUserExamList(userId);
@@ -69,6 +92,13 @@ public class ExamServiceImpl implements IExamService {
             if(userExamIdList.contains(examVO.getExamId())){
                 examVO.setEnter(true);
             }
+        }
+    }
+    private void checkAndRefresh(Long examId) {
+        Long listSize=examCacheManager.getExamQuestionListSize(examId);
+        if(listSize==null || listSize<=0){
+            examCacheManager.refreshExamQuestionCache(examId);
+
         }
     }
 }

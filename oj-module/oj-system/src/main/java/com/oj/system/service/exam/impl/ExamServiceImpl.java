@@ -8,7 +8,7 @@ import com.oj.common.core.enums.ResultCode;
 import cn.hutool.core.bean.BeanUtil;
 import com.github.pagehelper.PageHelper;
 import com.oj.common.security.exception.ServiceException;
-import com.oj.system.controller.manager.ExamCacheManager;
+
 import com.oj.system.domain.exam.Exam;
 import com.oj.system.domain.exam.ExamQuestion;
 import com.oj.system.domain.exam.dto.ExamAddDTO;
@@ -19,6 +19,7 @@ import com.oj.system.domain.exam.vo.ExamDetailVO;
 import com.oj.system.domain.exam.vo.ExamVO;
 import com.oj.system.domain.question.Question;
 import com.oj.system.domain.question.vo.QuestionVO;
+import com.oj.system.manager.ExamCacheManager;
 import com.oj.system.mapper.exam.ExamMapper;
 import com.oj.system.mapper.exam.ExamQuestionMapper;
 import com.oj.system.mapper.question.QuestionMapper;
@@ -72,6 +73,9 @@ public class ExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion
         //1.先去查数据库里竞赛是否存在
         Exam exam = getExam(examQuestAddDTO.getExamId());
         checkExam(exam);
+        if(Constants.TRUE.equals(exam.getStatus())){
+            throw new ServiceException(ResultCode.EXAM_IS_PUBLISH);
+        }
 
         //2.查一批 id（Set）→ 循环里每个 id 各查一次（N 次查询）
         Set<Long> examQuestionIdSet= examQuestAddDTO.getQuestionIdSet();
@@ -92,6 +96,9 @@ public class ExamServiceImpl extends ServiceImpl<ExamQuestionMapper,ExamQuestion
         Exam exam = getExam(examId);
         //2.保证竞赛开始期间不允许编辑
         checkExam(exam);
+        if(Constants.TRUE.equals(exam.getStatus())){
+            throw new ServiceException(ResultCode.EXAM_IS_PUBLISH);
+        }
         return examQuestionMapper.delete(new LambdaQueryWrapper<ExamQuestion>()
                 .eq(ExamQuestion::getExamId,examId)
                 .eq(ExamQuestion::getQuestionId,questionId));

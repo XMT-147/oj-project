@@ -223,7 +223,7 @@ public class RedisService {
      * @param <T>   元素的数据类型
      * @return 返回该下标位置的具体元素对象；如果下标越界（或列表为空），返回 null。
      */
-    public <T> T indexForList(final String key, Long index, Class<T> clazz){
+    public <T> T indexForList(final String key, long index, Class<T> clazz){
         Object t = redisTemplate.opsForList().index(key, index);
         return JSON.parseObject(String.valueOf(t), clazz);
 
