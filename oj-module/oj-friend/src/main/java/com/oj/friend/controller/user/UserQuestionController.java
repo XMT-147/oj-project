@@ -26,5 +26,11 @@ public class UserQuestionController extends BaseController {
     public R<UserQuestionResultVO> submit(@RequestBody UserSubmitDTO submitDTO){
 return userQuestionService.submit(submitDTO);
     }
+
+    //用户代码提交
+    @PostMapping("/rabbit/submit")
+    public R<Void> rabbitSubmit(@RequestBody UserSubmitDTO submitDTO){
+        return toR(userQuestionService.rabbitSubmit(submitDTO));
+    }
 }
 

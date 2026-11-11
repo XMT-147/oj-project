@@ -39,23 +39,23 @@ public class DockerSandBoxPoolConfig {
     @Value("${sandbox.docker.name-prefix:oj-sandbox-jdk}")
     private String containerNamePrefix;
 
-    private DockerClient dockerClient;
+
 
     @Bean
     public DockerClient createDockerClient(){
         DefaultDockerClientConfig clientConfig = DefaultDockerClientConfig.createDefaultConfigBuilder()
                 .withDockerHost(dockerHost)
                 .build();
-         dockerClient = DockerClientBuilder
+         return DockerClientBuilder
                 .getInstance(clientConfig)
                 .withDockerCmdExecFactory(new NettyDockerCmdExecFactory())
                 .build();
 
-        return dockerClient;
+
     }
 
     @Bean
-    public DockerSandBoxPool createDockerSandBoxPool(){
+    public DockerSandBoxPool createDockerSandBoxPool(DockerClient dockerClient){
          DockerSandBoxPool dockerSandBoxPool = new DockerSandBoxPool(dockerClient, sandboxImage, volumeDir,
                  memoryLimit, memorySwapLimit, cpuLimit, poolSize,containerNamePrefix);
 

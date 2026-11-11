@@ -18,6 +18,7 @@ import com.oj.friend.domain.user.dto.UserSubmitDTO;
 
 import com.oj.friend.elasticsearch.QuestionRepository;
 import com.oj.friend.mapper.question.QuestionMapper;
+import com.oj.friend.rabbit.JudgeProducer;
 import com.oj.friend.service.user.IUserQuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,10 @@ public class UserQuestionServiceImpl implements IUserQuestionService {
     private QuestionMapper questionMapper;
     @Autowired
     private RemoteJudgeService remoteJudgeService;
+    @Autowired
+    private JudgeProducer judgeProducer;
+
+
     @Override
     public R<UserQuestionResultVO> submit(UserSubmitDTO submitDTO) {
         Integer programType = submitDTO.getProgramType();
@@ -47,6 +52,19 @@ public class UserQuestionServiceImpl implements IUserQuestionService {
             JudgeSubmitDTO judgeSubmitDTO = assembleJudgeSubmitDTO(submitDTO);
             //通过 OpenFeign 在用户服务(oj-friend)调用远程判题服务(oj-judge)执行Java 代码判题
             return remoteJudgeService.doJudgeJavaCode(judgeSubmitDTO);
+        }
+        throw new ServiceException(ResultCode.FAILED_NOT_SUPPORT_PROGRAM);
+    }
+
+    @Override
+    public boolean rabbitSubmit(UserSubmitDTO submitDTO) {
+        Integer programType = submitDTO.getProgramType();
+        if (ProgramType.JAVA.getValue().equals(programType)) {
+            //按照java逻辑处理
+            JudgeSubmitDTO judgeSubmitDTO = assembleJudgeSubmitDTO(submitDTO);
+            //将判题任务发送到 RabbitMQ 消息队列中
+            judgeProducer.produceMsg(judgeSubmitDTO);
+            return true;
         }
         throw new ServiceException(ResultCode.FAILED_NOT_SUPPORT_PROGRAM);
     }

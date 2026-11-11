@@ -7,4 +7,7 @@ import com.oj.friend.domain.user.dto.UserSubmitDTO;
 
 public interface IUserQuestionService {
     R<UserQuestionResultVO> submit(UserSubmitDTO submitDTO);
+
+    boolean rabbitSubmit(UserSubmitDTO submitDTO);
+
 }
