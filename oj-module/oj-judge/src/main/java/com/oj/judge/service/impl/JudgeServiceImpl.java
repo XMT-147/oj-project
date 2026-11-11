@@ -13,6 +13,7 @@ import com.oj.judge.domain.SandBoxExecuteResult;
 import com.oj.judge.domain.UserSubmit;
 import com.oj.judge.mapper.UserSubmitMapper;
 import com.oj.judge.service.IJudgeService;
+import com.oj.judge.service.ISandBoxPoolService;
 import com.oj.judge.service.ISandBoxService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,10 +35,12 @@ public class JudgeServiceImpl implements IJudgeService {
     private ISandBoxService sandBoxService;
     @Autowired
     private UserSubmitMapper userSubmitMapper;
+    @Autowired
+    private ISandBoxPoolService sandBoxPoolService;
     @Override
     public UserQuestionResultVO doJudgeJavaCode(JudgeSubmitDTO judgeSubmitDTO) {
         SandBoxExecuteResult sandBoxExecuteResult =
-                sandBoxService.exeJavaCode(judgeSubmitDTO.getUserId(),judgeSubmitDTO.getUserCode(),judgeSubmitDTO.getInputList());
+                sandBoxPoolService.exeJavaCode(judgeSubmitDTO.getUserId(),judgeSubmitDTO.getUserCode(),judgeSubmitDTO.getInputList());
         UserQuestionResultVO userQuestionResultVO = new UserQuestionResultVO();
         if(sandBoxExecuteResult != null && CodeRunStatus.SUCCEED.equals(sandBoxExecuteResult.getRunStatus())){
             //比对1.直接结果,2.时间限制,3.空间限制

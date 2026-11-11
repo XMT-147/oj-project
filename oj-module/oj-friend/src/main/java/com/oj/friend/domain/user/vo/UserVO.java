@@ -33,5 +33,7 @@ public class UserVO {
     private String majorName;
 
     private String introduce;
+
+    private Integer status;
 }
 

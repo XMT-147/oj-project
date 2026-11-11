@@ -10,4 +10,5 @@ public interface IUserQuestionService {
 
     boolean rabbitSubmit(UserSubmitDTO submitDTO);
 
+    UserQuestionResultVO exeResult(Long examId, Long questionId, String currentTime);
 }

@@ -32,5 +32,11 @@ return userQuestionService.submit(submitDTO);
     public R<Void> rabbitSubmit(@RequestBody UserSubmitDTO submitDTO){
         return toR(userQuestionService.rabbitSubmit(submitDTO));
     }
+
+    //获取判题结果
+    @GetMapping("/exe/result")
+    public R<UserQuestionResultVO> exeResult(Long examId,Long questionId,String currentTime){
+        return R.ok(userQuestionService.exeResult(examId,questionId,currentTime));
+    }
 }
 

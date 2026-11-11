@@ -1,23 +1,31 @@
 package com.oj.friend.service.user.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
+
+
 import cn.hutool.json.JSONUtil;
+import com.alibaba.fastjson2.JSON;
 import com.oj.api.RemoteJudgeService;
+import com.oj.api.domain.UserExeResult;
 import com.oj.api.domain.dto.JudgeSubmitDTO;
 import com.oj.api.domain.vo.UserQuestionResultVO;
 import com.oj.common.core.constants.Constants;
 import com.oj.common.core.domain.R;
 import com.oj.common.core.enums.ProgramType;
+import com.oj.common.core.enums.QuestionResType;
 import com.oj.common.core.enums.ResultCode;
 import com.oj.common.core.utils.ThreadLocalUtil;
 import com.oj.common.security.exception.ServiceException;
 import com.oj.friend.domain.question.Question;
 import com.oj.friend.domain.question.QuestionCase;
 import com.oj.friend.domain.question.es.QuestionES;
+import com.oj.friend.domain.user.UserSubmit;
 import com.oj.friend.domain.user.dto.UserSubmitDTO;
 
 import com.oj.friend.elasticsearch.QuestionRepository;
 import com.oj.friend.mapper.question.QuestionMapper;
+import com.oj.friend.mapper.user.UserSubmitMapper;
 import com.oj.friend.rabbit.JudgeProducer;
 import com.oj.friend.service.user.IUserQuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +33,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+
+
 
 /**
  * @author: xuming
@@ -42,6 +52,8 @@ public class UserQuestionServiceImpl implements IUserQuestionService {
     private RemoteJudgeService remoteJudgeService;
     @Autowired
     private JudgeProducer judgeProducer;
+    @Autowired
+    private UserSubmitMapper userSubmitMapper;
 
 
     @Override
@@ -58,15 +70,33 @@ public class UserQuestionServiceImpl implements IUserQuestionService {
 
     @Override
     public boolean rabbitSubmit(UserSubmitDTO submitDTO) {
+        //1.先对前端传来的参数进行封装
         Integer programType = submitDTO.getProgramType();
         if (ProgramType.JAVA.getValue().equals(programType)) {
             //按照java逻辑处理
             JudgeSubmitDTO judgeSubmitDTO = assembleJudgeSubmitDTO(submitDTO);
-            //将判题任务发送到 RabbitMQ 消息队列中
+        //2.将判题任务发送到 RabbitMQ 消息队列中
             judgeProducer.produceMsg(judgeSubmitDTO);
             return true;
         }
         throw new ServiceException(ResultCode.FAILED_NOT_SUPPORT_PROGRAM);
+    }
+
+    @Override
+    public UserQuestionResultVO exeResult(Long examId, Long questionId, String currentTime) {
+        Long userId = ThreadLocalUtil.get(Constants.USER_ID, Long.class);
+        UserSubmit userSubmit= userSubmitMapper.selectCurrentUserSubmit(userId,examId,questionId,currentTime);
+        UserQuestionResultVO resultVO = new UserQuestionResultVO();
+        if(userSubmit ==null){
+            resultVO.setPass(QuestionResType.IN_JUDGE.getValue());
+        }else{
+            resultVO.setPass(userSubmit.getPass());
+            resultVO.setExeMessage(userSubmit.getExeMessage());
+            if(StrUtil.isNotEmpty(userSubmit.getCaseJudgeRes())){
+                resultVO.setUserExeResultList(JSON.parseArray(userSubmit.getCaseJudgeRes(), UserExeResult.class));
+            }
+        }
+        return resultVO;
     }
 
     private JudgeSubmitDTO assembleJudgeSubmitDTO(UserSubmitDTO submitDTO) {

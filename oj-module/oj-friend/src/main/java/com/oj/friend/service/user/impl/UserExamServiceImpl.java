@@ -15,7 +15,9 @@ import com.oj.friend.domain.exam.Exam;
 import com.oj.friend.domain.exam.dto.ExamQueryDTO;
 import com.oj.friend.domain.exam.vo.ExamVO;
 import com.oj.friend.domain.user.UserExam;
+import com.oj.friend.domain.user.vo.UserVO;
 import com.oj.friend.manager.ExamCacheManager;
+import com.oj.friend.manager.UserCacheManager;
 import com.oj.friend.mapper.exam.ExamMapper;
 import com.oj.friend.mapper.user.UserExamMapper;
 import com.oj.friend.service.user.IUserExamService;
@@ -49,6 +51,8 @@ public class UserExamServiceImpl implements IUserExamService {
     @Autowired
     private ExamCacheManager examCacheManager;
 
+    @Autowired
+    private UserCacheManager userCacheManager;
 
     /**
      * 报名
@@ -60,6 +64,14 @@ public class UserExamServiceImpl implements IUserExamService {
 
     @Override
     public int enter(String token, Long examId) {
+//        //获取当前用户的status信息
+//        Long userId = ThreadLocalUtil.get(Constants.USER_ID, Long.class);//1.获取用户id
+//        UserVO user = userCacheManager.getUserById(userId);//根据id去缓存查该id对应的用户信息
+//        if(user.getStatus()==0){
+//            throw new ServiceException(ResultCode.FAILED_USER_BANNED);
+//        }
+
+
         //1.用户必须处于登录状态(网关处逻辑已判断)
 
         //2.不能报名不存在的比赛
