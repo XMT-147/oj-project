@@ -1,0 +1,11 @@
+spring:
+  data:
+    redis:
+      host: localhost
+      password: 123456
+  datasource:
+    url: jdbc:mysql://localhost:3307/xmoj_dev?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=GMT%2B8
+    username: ojtest
+    password: 123456
+  elasticsearch:
+    uris: http://localhost:9200

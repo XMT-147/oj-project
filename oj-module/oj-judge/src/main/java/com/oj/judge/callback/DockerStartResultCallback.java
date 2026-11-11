@@ -1,0 +1,46 @@
+package com.oj.judge.callback;
+
+import cn.hutool.core.util.StrUtil;
+import com.github.dockerjava.api.model.Frame;
+import com.github.dockerjava.api.model.StreamType;
+import com.github.dockerjava.core.command.ExecStartResultCallback;
+import com.oj.common.core.enums.CodeRunStatus;
+import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * @author: xuming
+ * @description: TODO
+ * @date: 2026/11/9 20:55
+ */
+@Data
+@Slf4j
+public class DockerStartResultCallback extends ExecStartResultCallback {
+
+    private CodeRunStatus codeRunStatus;  //记录执行成功还是失败
+
+    private String errorMessage;
+
+    private String message;
+
+    @Override
+    public void onNext(Frame frame) {
+        StreamType streamType = frame.getStreamType();
+        if (StreamType.STDERR.equals(streamType)) {
+            if (StrUtil.isEmpty(errorMessage)) {
+                errorMessage = new String(frame.getPayload());
+            } else {
+                errorMessage = errorMessage + new String(frame.getPayload());
+            }
+            codeRunStatus = CodeRunStatus.FAILED;
+        } else {
+            String msgTmp = new String(frame.getPayload());
+            if (StrUtil.isNotEmpty(msgTmp)) {
+                message = new String(frame.getPayload());
+            }
+            codeRunStatus = CodeRunStatus.SUCCEED;
+        }
+        super.onNext(frame);
+    }
+}
+
