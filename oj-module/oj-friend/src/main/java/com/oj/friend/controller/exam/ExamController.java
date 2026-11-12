@@ -4,6 +4,7 @@ import com.oj.common.core.controller.BaseController;
 import com.oj.common.core.domain.R;
 import com.oj.common.core.domain.TableDataInfo;
 import com.oj.friend.domain.exam.dto.ExamQueryDTO;
+import com.oj.friend.domain.exam.dto.ExamRankDTO;
 import com.oj.friend.service.exam.IExamService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +32,13 @@ public class ExamController extends BaseController {
     @GetMapping("/semiLogin/redis/list")   //将特定数据存到redis中,
     public TableDataInfo redisList(ExamQueryDTO examQueryDTO){
         return examService.redisList(examQueryDTO);
+    }
+
+
+    //竞赛排名
+    @GetMapping("/rank/list")   //将特定数据存到redis中,
+    public TableDataInfo rankList(ExamRankDTO examRankDTO){
+        return examService.rankList(examRankDTO);
     }
 
     @GetMapping("/getFirstQuestion")

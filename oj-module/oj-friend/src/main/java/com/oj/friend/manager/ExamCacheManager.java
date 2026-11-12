@@ -188,6 +188,7 @@ public class ExamCacheManager {
         redisService.expire(getExamQuestionListKey(examId), seconds, TimeUnit.SECONDS);
     }
 
+    //刷新排行缓存
     public void refreshExamRankCache(Long examId) {
         List<ExamRankVO> examRankVOList = userExamMapper.selectExamRankList(examId);
         if (CollectionUtil.isEmpty(examRankVOList)) {

@@ -14,6 +14,6 @@ import java.util.List;
  * @date: 2026/10/28 17:05
  */
 public interface UserExamMapper extends BaseMapper<UserExam> {
-
+  void updateUserScoreAndRank(List<UserScore> userScoreList);
 }
 

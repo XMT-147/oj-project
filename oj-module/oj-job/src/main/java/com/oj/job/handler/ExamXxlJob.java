@@ -13,6 +13,7 @@ import com.oj.job.domain.message.vo.MessageTextVO;
 import com.oj.job.domain.user.UserScore;
 import com.oj.job.mapper.exam.ExamMapper;
 import com.oj.job.mapper.message.MessageTextMapper;
+import com.oj.job.mapper.user.UserExamMapper;
 import com.oj.job.mapper.user.UserSubmitMapper;
 import com.oj.job.service.IMessageService;
 import com.oj.job.service.IMessageTextService;
@@ -51,6 +52,9 @@ public class ExamXxlJob {
 
     @Autowired
     private IMessageService messageService;
+
+    @Autowired
+    private UserExamMapper userExamMapper;
 
     @XxlJob("examListOrganizeHandler")
     public void examListOrganizeHandler(){
@@ -103,6 +107,7 @@ public class ExamXxlJob {
             for(UserScore userScore : userScoreList){
                 String msgTitle=exam.getTitle() + "——排名情况";
                 String msgContent="您所参与的竞赛," + exam.getTitle() + ",本次参与竞赛一共"+totalUser +"人,您排名第 "+ examRank + "名! ";
+                userScore.setExamRank(examRank);
                 MessageText messageText=new MessageText();
                 messageText.setMessageTitle(msgTitle);
                 messageText.setMessageContent(msgContent);
@@ -115,6 +120,8 @@ public class ExamXxlJob {
                 messageList.add(message);
                 examRank++;
             }
+            userExamMapper.updateUserScoreAndRank(userScoreList);
+            redisService.rightPushAll(getExamRankListKey(examId),userScoreList);
         }
         messageTextService.batchInsert(messageTextList);
         Map<String,MessageTextVO> messageTextVOMap=new HashMap<>();
@@ -168,6 +175,11 @@ public class ExamXxlJob {
 
     private String getMsgDetailKey(Long textId){
         return CacheConstants.MESSAGE_DETAIL + textId;
+
+    }
+
+    private String getExamRankListKey(Long examId){
+        return CacheConstants.EXAM_RANK_LIST + examId;
 
     }
 }

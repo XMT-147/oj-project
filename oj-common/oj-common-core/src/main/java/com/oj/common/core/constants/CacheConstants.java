@@ -46,7 +46,7 @@ public class CacheConstants {
 
     public static final String MESSAGE_DETAIL = "m:d:";
 
-    public static final String EXAM_RANK_LIST = "e:r:l:";
+    public static final String EXAM_RANK_LIST = "e:r:l:";  //竞赛排名
 
 
     public static final long DEFAULT_START = 0;
