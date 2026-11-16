@@ -132,6 +132,7 @@ public class UserServiceImpl implements IUserService {
             user = new User();
             user.setPhone(phone);
             user.setStatus(UserStatus.Normal.getValue());
+            user.setCreateBy(Constants.SYSTEM_USER_ID);
             userMapper.insert(user);
         }
         //登录前生成一个token给用户(这里通过phone从数据库查出的这一条数据user,那user的id等字段)

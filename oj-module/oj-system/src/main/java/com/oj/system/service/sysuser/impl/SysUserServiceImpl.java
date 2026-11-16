@@ -3,6 +3,7 @@ package com.oj.system.service.sysuser.impl;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.oj.common.core.constants.Constants;
 import com.oj.common.core.constants.HttpConstants;
 import com.oj.common.core.domain.LoginUser;
 import com.oj.common.core.domain.R;
@@ -106,6 +107,7 @@ public class SysUserServiceImpl implements ISysUserService {
         SysUser sysUser=new SysUser();
         sysUser.setUserAccount(sysUserSaveDTO.getUserAccount());
         sysUser.setPassword(BCryptUtils.encryptPassword(sysUserSaveDTO.getPassword()));
+        sysUser.setCreateBy(Constants.SYSTEM_USER_ID);
         //用了mybatis-puls自动填充功能,就可以不用写这两行
 //        sysUser.setCreateBy(100L);     //创建人:这里先写个100L,后续在搞  如何获取当前调用接口的用户的id呢?
 //        sysUser.setCreateTime(LocalDateTime.now());

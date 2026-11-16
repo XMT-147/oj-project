@@ -38,44 +38,41 @@ public class SandBoxPoolServiceImpl implements ISandBoxPoolService {
     @Autowired
     private DockerClient dockerClient;
 
-    private String containerId;
-
-    private String userCodeFileName;
-
     @Value("${sandbox.limit.time:5}")
     private Long timeLimit;
 
     @Override
     public SandBoxExecuteResult exeJavaCode(Long userId, String userCode, List<String> inputList) {
-        containerId = sandBoxPool.getContainer();
-        createUserCodeFile(userCode);
+        // ✅ 核心修改：把这两个变量从类顶部挪到了方法里面
+        String containerId = sandBoxPool.getContainer();
+        String userCodeFileName = createUserCodeFile(userCode, containerId);
+
         //编译代码
-        CompileResult compileResult = compileCodeByDocker();
+        CompileResult compileResult = compileCodeByDocker(containerId);
         if (!compileResult.isCompiled()) {
             sandBoxPool.returnContainer(containerId);
-            deleteUserCodeFile();
+            deleteUserCodeFile(userCodeFileName);
             return SandBoxExecuteResult.fail(CodeRunStatus.COMPILE_FAILED, compileResult.getExeMessage());
         }
         //执行代码
-        return executeJavaCodeByDocker(inputList);
+        return executeJavaCodeByDocker(inputList, containerId, userCodeFileName);
     }
 
-
     //创建并返回用户代码的文件
-    private void createUserCodeFile(String userCode) {
+    private String createUserCodeFile(String userCode, String containerId) {
         String codeDir = sandBoxPool.getCodeDir(containerId);
-        userCodeFileName = codeDir + File.separator + JudgeConstants.USER_CODE_JAVA_CLASS_NAME;
+        String userCodeFileName = codeDir + File.separator + JudgeConstants.USER_CODE_JAVA_CLASS_NAME;
         //如果文件之前存在，将之前的文件删除掉
         if (FileUtil.exist(userCodeFileName)) {
             FileUtil.del(userCodeFileName);
         }
         FileUtil.writeString(userCode, userCodeFileName, Constants.UTF8);
+        return userCodeFileName;
     }
-
 
     //编译
     //的使用docker编译
-    private CompileResult compileCodeByDocker() {
+    private CompileResult compileCodeByDocker(String containerId) {
         String cmdId = createExecCmd(JudgeConstants.DOCKER_JAVAC_CMD, null, containerId);
         DockerStartResultCallback resultCallback = new DockerStartResultCallback();
         CompileResult compileResult = new CompileResult();
@@ -91,12 +88,11 @@ public class SandBoxPoolServiceImpl implements ISandBoxPoolService {
             }
             return compileResult;
         } catch (InterruptedException e) {
-            //此处可以直接抛出 已做统一异常处理  也可再做定制化处理
             throw new RuntimeException(e);
         }
     }
 
-    private SandBoxExecuteResult executeJavaCodeByDocker(List<String> inputList) {
+    private SandBoxExecuteResult executeJavaCodeByDocker(List<String> inputList, String containerId, String userCodeFileName) {
         List<String> outList = new ArrayList<>(); //记录输出结果
         long maxMemory = 0L;  //最大占用内存
         long maxUseTime = 0L; //最大运行时间
@@ -132,7 +128,7 @@ public class SandBoxPoolServiceImpl implements ISandBoxPoolService {
             outList.add(resultCallback.getMessage().trim());   //记录正确的输出结果
         }
         sandBoxPool.returnContainer(containerId);
-        deleteUserCodeFile(); //清理文件
+        deleteUserCodeFile(userCodeFileName); //清理文件
 
         return getSanBoxResult(inputList, outList, maxMemory, maxUseTime); //封装结果
     }
@@ -161,8 +157,14 @@ public class SandBoxPoolServiceImpl implements ISandBoxPoolService {
         return SandBoxExecuteResult.success(CodeRunStatus.SUCCEED, outList, maxMemory, maxUseTime);
     }
 
-    private void deleteUserCodeFile() {
-        FileUtil.del(userCodeFileName);
+    private void deleteUserCodeFile(String userCodeFileName) {
+        if (StrUtil.isNotEmpty(userCodeFileName)) {
+            // 1. 删掉源文件 .java
+            FileUtil.del(userCodeFileName);
+            // 2. 删掉编译生成的字节码 .class（关键！）
+            FileUtil.del(userCodeFileName.replace(".java", ".class"));
+            // 3. 删掉可能存在的 Main.class
+            FileUtil.del(userCodeFileName.replace("Solution.java", "Main.class"));
+        }
     }
 }
-

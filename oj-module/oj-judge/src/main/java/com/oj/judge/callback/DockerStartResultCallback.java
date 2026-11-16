@@ -35,8 +35,8 @@ public class DockerStartResultCallback extends ExecStartResultCallback {
             codeRunStatus = CodeRunStatus.FAILED;
         } else {
             String msgTmp = new String(frame.getPayload());
-            if (StrUtil.isNotEmpty(msgTmp)) {
-                message = new String(frame.getPayload());
+            if (StrUtil.isNotBlank(msgTmp)) {
+                message = msgTmp.trim();
             }
             codeRunStatus = CodeRunStatus.SUCCEED;
         }

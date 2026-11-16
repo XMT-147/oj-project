@@ -15,6 +15,7 @@ import com.oj.judge.mapper.UserSubmitMapper;
 import com.oj.judge.service.IJudgeService;
 import com.oj.judge.service.ISandBoxPoolService;
 import com.oj.judge.service.ISandBoxService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ import java.util.List;
  * @description: TODO
  * @date: 2026/11/9 11:42
  */
+@Slf4j
 @Service
 public class JudgeServiceImpl implements IJudgeService {
 
@@ -39,22 +41,39 @@ public class JudgeServiceImpl implements IJudgeService {
     private ISandBoxPoolService sandBoxPoolService;
     @Override
     public UserQuestionResultVO doJudgeJavaCode(JudgeSubmitDTO judgeSubmitDTO) {
-        SandBoxExecuteResult sandBoxExecuteResult =
-                sandBoxPoolService.exeJavaCode(judgeSubmitDTO.getUserId(),judgeSubmitDTO.getUserCode(),judgeSubmitDTO.getInputList());
-        UserQuestionResultVO userQuestionResultVO = new UserQuestionResultVO();
-        if(sandBoxExecuteResult != null && CodeRunStatus.SUCCEED.equals(sandBoxExecuteResult.getRunStatus())){
-            //比对1.直接结果,2.时间限制,3.空间限制
-            userQuestionResultVO=doJudge(judgeSubmitDTO, sandBoxExecuteResult, userQuestionResultVO);
+        SandBoxExecuteResult sandBoxExecuteResult = null;
+        int maxRetries = 2; // 👈 核心：最多尝试 2 次
 
-        }else {//代码执行失败的处理
+        // 开始重试循环
+        for (int i = 0; i < maxRetries; i++) {
+            sandBoxExecuteResult = sandBoxPoolService.exeJavaCode(
+                    judgeSubmitDTO.getUserId(),
+                    judgeSubmitDTO.getUserCode(),
+                    judgeSubmitDTO.getInputList()
+            );
+
+            // 如果执行成功（状态是 SUCCEED），直接跳出循环，不用重试了
+            if (sandBoxExecuteResult != null && CodeRunStatus.SUCCEED.equals(sandBoxExecuteResult.getRunStatus())) {
+                break;
+            }
+            // 如果失败了，打条日志记录一下，然后准备重试
+            log.warn("第 {} 次沙箱执行失败，准备重试...", i + 1);
+        }
+
+        UserQuestionResultVO userQuestionResultVO = new UserQuestionResultVO();
+        // 检查最终结果
+        if (sandBoxExecuteResult != null && CodeRunStatus.SUCCEED.equals(sandBoxExecuteResult.getRunStatus())) {
+            // 成功走正常的比对逻辑
+            userQuestionResultVO = doJudge(judgeSubmitDTO, sandBoxExecuteResult, userQuestionResultVO);
+        } else {
+            // 重试了 2 次还是失败，才给前端返回真正的错误
             userQuestionResultVO.setPass(Constants.FALSE);
-            if (sandBoxExecuteResult!=null){
+            if (sandBoxExecuteResult != null) {
                 userQuestionResultVO.setExeMessage(sandBoxExecuteResult.getExeMessage());
-            }else{
+            } else {
                 userQuestionResultVO.setExeMessage(CodeRunStatus.UNKNOWN_FAILED.getMsg());
             }
             userQuestionResultVO.setScore(JudgeConstants.ERROR_SCORE);
-
         }
         saveUserSubmit(judgeSubmitDTO, userQuestionResultVO);
         return userQuestionResultVO;
@@ -125,8 +144,12 @@ public class JudgeServiceImpl implements IJudgeService {
             userExeResult.setOutput(output);
             userExeResult.setExeOutput(exeOutPut);
             userExeResultList.add(userExeResult);
-            if(!output.equals(exeOutPut)){
-                passed=false;
+//            if(!output.equals(exeOutPut)){
+//                passed=false;
+//            }
+            // 防空指针：如果 output 为 null，直接判为不通过
+            if (output == null || !output.equals(exeOutPut)) {
+                passed = false;
             }
         }
         return passed;

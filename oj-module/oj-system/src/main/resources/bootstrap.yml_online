@@ -1,0 +1,24 @@
+spring:   #线上通用
+  application:
+    name: oj-system
+  profiles:
+    # 激活本地环境。启动时会自动加载同目录下的 bootstrap-local.yml（该文件已加入 .gitignore，用于存放真实密码）
+    active: local
+  cloud:
+    nacos:
+      discovery:
+        # 替换为你 Nacos 中真实的命名空间 ID (Namespace ID)
+        namespace: your-nacos-namespace-id
+        # 替换为你 Nacos 服务器的内网 IP 和端口
+        server-addr: http://your-nacos-server-ip:8848
+        username: your-nacos-username
+        password: your-nacos-password
+        ip: ${HOST_IP}
+      config:
+        # 替换为你 Nacos 中真实的命名空间 ID (Namespace ID)
+        namespace: your-nacos-namespace-id
+        # 替换为你 Nacos 服务器的内网 IP 和端口
+        server-addr: http://your-nacos-server-ip:8848
+        file-extension: yaml
+        username: your-nacos-username
+        password: your-nacos-password

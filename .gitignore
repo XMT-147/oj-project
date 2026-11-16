@@ -1,18 +1,46 @@
+### ==========================================
+### 🚨 安全配置：绝对不要提交到 Git 的文件
+### ==========================================
+# 部署与数据库配置（包含真实密码）
+docker-compose.yml
+.env
+
+# 拦截所有真实的本地配置文件（重点：精准拦截你实际的文件名）
+**/bootstrap.yml
+**/bootstrap.yml_dev
+**/bootstrap-local.yml
+**/bootstrap-prod.yml
+**/application.yml
+**/application-local.yml
+**/application-dev.yml
+**/nacos/conf/application.properties
+
+### ==========================================
+### Java / Maven 编译产物
+### ==========================================
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
 
-### IntelliJ IDEA ###
+### ==========================================
+### IntelliJ IDEA
+### ==========================================
 .idea/modules.xml
 .idea/jarRepositories.xml
 .idea/compiler.xml
 .idea/libraries/
+.idea/
 *.iws
 *.iml
 *.ipr
 
-### Eclipse ###
+### ==========================================
+### Eclipse
+### ==========================================
 .apt_generated
 .classpath
 .factorypath
@@ -21,20 +49,23 @@ target/
 .springBeans
 .sts4-cache
 
-### NetBeans ###
+### ==========================================
+### NetBeans
+### ==========================================
 /nbproject/private/
 /nbbuild/
 /dist/
 /nbdist/
 /.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
 
-### VS Code ###
+### ==========================================
+### VS Code
+### ==========================================
 .vscode/
 
+### ==========================================
+### 系统与日志
+### ==========================================
 ### Mac OS ###
 .DS_Store
 /logs/
-/.idea/
