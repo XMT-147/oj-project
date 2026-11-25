@@ -5,11 +5,14 @@ import com.oj.common.core.domain.R;
 import com.oj.common.core.domain.TableDataInfo;
 import com.oj.friend.domain.question.dto.QuestionQueryDTO;
 import com.oj.friend.domain.question.vo.QuestionDetailVO;
+import com.oj.friend.domain.question.vo.QuestionVO;
 import com.oj.friend.service.question.IQuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * @author: xuming
@@ -27,6 +30,14 @@ public class QuestionController extends BaseController {
     public TableDataInfo list(QuestionQueryDTO questionQueryDTO){
         return questionService.list(questionQueryDTO);
     }
+
+
+    //热榜
+    @GetMapping("/semiLogin/hotList")
+    public R<List<QuestionVO>> hotList() {
+        return R.ok(questionService.hotList());
+    }
+
 
     @GetMapping("/detail")
     public R<QuestionDetailVO> detail(Long questionId){

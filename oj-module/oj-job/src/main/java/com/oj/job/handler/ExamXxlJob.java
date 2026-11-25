@@ -27,6 +27,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
+ *
+ * 它会在凌晨算一下竞赛排名，然后把通知发到用户的个人消息里
  * @author: xuming
  * @description: TODO
  * @date: 2026/10/29 12:48

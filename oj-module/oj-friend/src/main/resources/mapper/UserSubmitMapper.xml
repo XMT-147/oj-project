@@ -31,7 +31,7 @@
 
     </select>
 
-    <select id="selectHostQuestionList" resultType="java.lang.Long">
+    <select id="selectHotQuestionList" resultType="java.lang.Long">
         SELECT
             question_id,
             count(question_id) hot_count
@@ -44,4 +44,5 @@
         ORDER BY
             hot_count DESC
     </select>
+
 </mapper>

@@ -3,6 +3,8 @@ package com.oj.friend.controller.user;
 import com.oj.api.domain.vo.UserQuestionResultVO;
 import com.oj.common.core.controller.BaseController;
 import com.oj.common.core.domain.R;
+import com.oj.common.core.domain.TableDataInfo;
+import com.oj.friend.domain.question.dto.QuestionQueryDTO;
 import com.oj.friend.domain.user.dto.UserSubmitDTO;
 
 import com.oj.friend.service.user.IUserQuestionService;
@@ -38,5 +40,7 @@ return userQuestionService.submit(submitDTO);
     public R<UserQuestionResultVO> exeResult(Long examId,Long questionId,String currentTime){
         return R.ok(userQuestionService.exeResult(examId,questionId,currentTime));
     }
+
+
 }
 

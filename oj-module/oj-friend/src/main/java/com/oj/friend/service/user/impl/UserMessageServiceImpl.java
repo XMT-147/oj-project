@@ -31,6 +31,8 @@ public class UserMessageServiceImpl implements IUserMessageService {
 
     @Autowired
     private MessageTextMapper messageTextMapper;
+
+
     @Override
     public TableDataInfo list(PageQueryDTO dto) {
         //从redis当中获取竞赛列表的数据

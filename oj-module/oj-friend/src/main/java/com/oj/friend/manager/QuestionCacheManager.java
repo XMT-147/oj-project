@@ -47,6 +47,25 @@ public class QuestionCacheManager {
         redisService.rightPushAll(CacheConstants.QUESTION_LIST, questionIdList);
     }
 
+    //热榜部分
+
+    public Long getHostListSize() {
+        return redisService.getListSize(CacheConstants.QUESTION_HOT_LIST);
+    }
+
+    public List<Long> getHostList() {
+        return redisService.getCacheListByRange(CacheConstants.QUESTION_HOT_LIST,
+                CacheConstants.DEFAULT_START, CacheConstants.DEFAULT_END, Long.class);
+    }
+
+    public void refreshHotQuestionList(List<Long> hotQuestionIdList) {
+        if (CollectionUtil.isEmpty(hotQuestionIdList)) {
+            return;
+        }
+        redisService.rightPushAll(CacheConstants.QUESTION_HOT_LIST, hotQuestionIdList);
+    }
+
+    //前一题/后一题
     public Long preQuestion(Long questionId) {
         Long index = redisService.indexOfForList(CacheConstants.QUESTION_LIST, questionId);
         if(index == 0){//若题目一开始就是第一题时,点击上一题时要抛出提示
@@ -63,6 +82,8 @@ public class QuestionCacheManager {
         }
         return redisService.indexForList(CacheConstants.QUESTION_LIST,index+1,Long.class);
     }
+
+
 }
 
 

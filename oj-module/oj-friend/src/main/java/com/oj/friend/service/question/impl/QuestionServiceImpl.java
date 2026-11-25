@@ -4,6 +4,8 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.pagehelper.PageHelper;
+import com.oj.common.core.constants.Constants;
 import com.oj.common.core.domain.TableDataInfo;
 import com.oj.friend.domain.question.Question;
 import com.oj.friend.domain.question.dto.QuestionQueryDTO;
@@ -13,6 +15,7 @@ import com.oj.friend.domain.question.vo.QuestionVO;
 import com.oj.friend.elasticsearch.QuestionRepository;
 import com.oj.friend.manager.QuestionCacheManager;
 import com.oj.friend.mapper.question.QuestionMapper;
+import com.oj.friend.mapper.user.UserSubmitMapper;
 import com.oj.friend.service.question.IQuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -21,7 +24,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
+
 
 /**
  * @author: xuming
@@ -29,7 +34,7 @@ import java.util.List;
  * @date: 2026/11/2 11:21
  */
 @Service
-public class QuestionService implements IQuestionService {
+public class QuestionServiceImpl implements IQuestionService {
 
     @Autowired
     private QuestionRepository questionRepository;
@@ -39,6 +44,10 @@ public class QuestionService implements IQuestionService {
 
     @Autowired
     private QuestionCacheManager questionCacheManager;
+
+    @Autowired
+    private UserSubmitMapper userSubmitMapper;
+
 
     @Override
     public TableDataInfo list(QuestionQueryDTO questionQueryDTO) {
@@ -68,6 +77,36 @@ public class QuestionService implements IQuestionService {
         List<QuestionES> questionESList = questionESPage.getContent();
         List<QuestionVO> questionVOList = BeanUtil.copyToList(questionESList, QuestionVO.class);
         return TableDataInfo.success(questionVOList,total);
+    }
+
+    //热榜功能
+    @Override
+    public List<QuestionVO> hotList() {
+        Long total = questionCacheManager.getHostListSize();
+        List<Long> hotQuestionIdList;
+        if (total == null || total <= 0) {
+            PageHelper.startPage(Constants.HOST_QUESTION_LIST_START, Constants.HOST_QUESTION_LIST_END);
+            hotQuestionIdList = userSubmitMapper.selectHotQuestionList();
+            questionCacheManager.refreshHotQuestionList(hotQuestionIdList);
+        } else {
+            hotQuestionIdList = questionCacheManager.getHostList();
+        }
+        return assembleQuestionVOList(hotQuestionIdList);
+    }
+
+
+    private List<QuestionVO> assembleQuestionVOList(List<Long> hotQuestionIdList) {
+        if (CollectionUtil.isEmpty(hotQuestionIdList)) {
+            return new ArrayList<>();
+        }
+        List<QuestionVO> resultList = new ArrayList<>();
+        for (Long questionId : hotQuestionIdList) {
+            QuestionVO questionVO = new QuestionVO();
+            QuestionDetailVO detail = detail(questionId);
+            questionVO.setTitle(detail.getTitle());
+            resultList.add(questionVO);
+        }
+        return resultList;
     }
 
     @Override
@@ -108,6 +147,8 @@ public class QuestionService implements IQuestionService {
         }
         return questionCacheManager.nextQuesiton(questionId).toString();
     }
+
+
 
 
     //若查ES查不出来,则先将数据库的数据同步到ES
